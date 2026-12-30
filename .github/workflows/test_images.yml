@@ -1,0 +1,30 @@
+name: Test images
+
+on:
+  pull_request:
+    branches: [ main ]
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}-image-test
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [ curl, kubectl, opa ]
+    permissions:
+      contents: read
+      checks: write
+    uses: OmniTrustILM/.github/.github/workflows/containers-test.yml@main
+    with:
+      image: ilm/${{ matrix.image }}
+      dockerfile: ./${{ matrix.image }}/Dockerfile
+      cache-scope: ${{ matrix.image }}
+      artifact-namespace: ${{ matrix.image }}
+      build-args: PACKAGES_REFRESHED=${{ github.run_id }}-${{ github.run_attempt }}

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The Go module that replaces the one of the kubectl release",
+      "managerFilePatterns": [
+        "/^kubectl/Dockerfile$/"
+      ],
+      "matchStrings": [
+        "ARG X_NET_VERSION=(?<currentValue>\\S+)"
+      ],
+      "depNameTemplate": "golang.org/x/net",
+      "datasourceTemplate": "go",
+      "extractVersionTemplate": "^v(?<version>.+)$"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "The build of kubectl replaces a Go module of the release",
+      "matchPackageNames": [
+        "alpine/kubectl"
+      ],
+      "prBodyNotes": [
+        "Before merging, check which version of `golang.org/x/net` this kubectl release uses. `X_NET_VERSION` must not be older."
+      ]
+    }
+  ]
+}

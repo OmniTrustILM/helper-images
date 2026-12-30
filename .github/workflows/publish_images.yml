@@ -1,0 +1,66 @@
+name: Publish images
+
+# A push to main publishes a development build of every image. A tag <image>-<version> publishes
+# only that image, with the tag <version>.
+
+on:
+  push:
+    branches: [ main ]
+    tags:
+      - '*'
+
+# One publisher at a time, and every push waits its turn, so that an older release never moves
+# the floating tags after a newer one.
+concurrency:
+  group: publish-image-${{ github.ref_type }}
+  cancel-in-progress: false
+  queue: max
+
+permissions:
+  contents: read
+
+jobs:
+  select:
+    name: Select the images
+    runs-on: ubuntu-latest
+    outputs:
+      images: ${{ steps.select.outputs.images }}
+      version: ${{ steps.select.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Select the images and check the tag
+        id: select
+        run: .github/scripts/select-images.sh >> "$GITHUB_OUTPUT"
+
+  publish:
+    name: Publish ${{ matrix.image }}
+    needs: select
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(needs.select.outputs.images) }}
+    permissions:
+      contents: read
+      checks: write
+    uses: OmniTrustILM/.github/.github/workflows/containers-build-and-push.yml@main
+    secrets:
+      CONTAINER_REGISTRY_USERNAME: ${{ secrets.CONTAINER_REGISTRY_USERNAME }}
+      CONTAINER_REGISTRY_PASSWORD: ${{ secrets.CONTAINER_REGISTRY_PASSWORD }}
+      COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+      COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+    with:
+      image: ilm/${{ matrix.image }}
+      dockerfile: ./${{ matrix.image }}/Dockerfile
+      cache-scope: ${{ matrix.image }}
+      artifact-namespace: ${{ matrix.image }}
+      build-args: PACKAGES_REFRESHED=${{ github.run_id }}-${{ github.run_attempt }}
+      # The default rules of the shared workflow, with the version taken from the tag <image>-<version>.
+      tag-rules: |
+        type=match,pattern=^${{ matrix.image }}-(.+)$,group=1
+        type=semver,pattern={{major}}.{{minor}},value=${{ needs.select.outputs.version }}
+        type=semver,pattern={{major}},value=${{ needs.select.outputs.version }}
+        type=raw,value=latest,enable=${{ github.ref_type == 'tag' }}
+        type=raw,value=develop-latest,enable=${{ github.ref_type == 'branch' }}
+        type=sha,prefix=develop-,format=long,enable=${{ github.ref_type == 'branch' }}
