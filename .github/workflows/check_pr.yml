@@ -1,0 +1,38 @@
+name: Check PR
+
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    branches: [ main ]
+
+concurrency:
+  group: check-pr-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check the scripts
+        run: shellcheck .github/scripts/*.sh tests/*.sh
+
+      - name: Test the selection of the images
+        run: tests/select_images_test.sh
+
+      # The shared workflow needs a file from this run. Shell scripts have no coverage, and the
+      # file only names the commit.
+      - name: Name the analysed commit
+        run: git rev-parse HEAD > analysed-commit.txt
+
+      - name: Hand over the analysis inputs
+        uses: OmniTrustILM/.github/.github/actions/sonar-inputs@main
+        with:
+          paths: analysed-commit.txt
