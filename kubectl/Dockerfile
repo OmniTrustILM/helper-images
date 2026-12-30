@@ -5,7 +5,7 @@ FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine AS build
 ARG VERSION
 ARG TARGETARCH
 # kubectl 1.38.0 is released with golang.org/x/net 0.63.0, which has the vulnerability CVE-2026-97044.
-ARG X_NET_VERSION=0.64.0
+ARG X_NET_VERSION=0.65.0
 
 RUN apk add --no-cache git
 WORKDIR /src
