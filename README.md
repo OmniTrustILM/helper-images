@@ -40,7 +40,7 @@ tests/select_images_test.sh
 2. Tag the merged commit with the image and the version, for example `curl-8.24.0-1`. The tag run publishes and signs only this image. It stops when the version does not match the Dockerfile, when the image tag exists, or when the image has a critical or high vulnerability that has a fix.
 3. Set the new tag in the charts that use the image.
 
-When a tag run fails after the image was published, use `Re-run failed jobs` within one day. A run of all jobs stops because the image tag exists. Later, release the next version.
+When a tag run fails after the image was published, use `Re-run failed jobs` within one day. A run of all jobs stops because the image tag exists. Later, or when a newer version of the image is already released, release the next version instead, because a re-run moves `latest` back.
 
 ## License
 
